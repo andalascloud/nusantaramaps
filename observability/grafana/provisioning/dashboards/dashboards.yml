@@ -1,0 +1,10 @@
+apiVersion: 1
+providers:
+  - name: GeoNusantara
+    orgId: 1
+    folder: GeoNusantara
+    type: file
+    disableDeletion: true
+    editable: true
+    options:
+      path: /var/lib/grafana/dashboards

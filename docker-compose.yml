@@ -1,0 +1,102 @@
+name: geonusa
+services:
+  postgis:
+    image: postgis/postgis:16-3.7
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Copy .env.example to .env}
+      POSTGRES_USER: ${POSTGRES_USER:-geonusa}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgis_data:/var/lib/postgresql/data
+      - ./database/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [backend]
+  api:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-geonusa}:${POSTGRES_PASSWORD}@postgis:5432/${POSTGRES_DB:-geonusa}
+      API_KEY: ${API_KEY:?Set API_KEY in .env}
+      MARTIN_URL: http://tiles:3000
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    depends_on:
+      postgis: {condition: service_healthy}
+      tiles: {condition: service_started}
+    expose: ["8000"]
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks: [backend, observability]
+  tiles:
+    image: ghcr.io/maplibre/martin:v0.16.0
+    restart: unless-stopped
+    command: ["--listen-addresses","0.0.0.0:3000","postgresql://${POSTGRES_USER:-geonusa}:${POSTGRES_PASSWORD}@postgis:5432/${POSTGRES_DB:-geonusa}"]
+    depends_on: {postgis: {condition: service_healthy}}
+    expose: ["3000"]
+    networks: [backend]
+  dashboard:
+    build: {context: ., dockerfile: dashboard.Dockerfile}
+    restart: unless-stopped
+    depends_on: [api, tiles]
+    ports: ["${DASHBOARD_PORT:-8080}:8080"]
+    networks: [backend]
+  osm-import:
+    profiles: [import]
+    build: ./importer
+    environment:
+      PGHOST: postgis
+      PGPORT: "5432"
+      PGDATABASE: ${POSTGRES_DB:-geonusa}
+      PGUSER: ${POSTGRES_USER:-geonusa}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      OSM_PBF: /data/indonesia-latest.osm.pbf
+    volumes: ["${PBF_PATH:-./data/indonesia-latest.osm.pbf}:/data/indonesia-latest.osm.pbf:ro"]
+    depends_on: {postgis: {condition: service_healthy}}
+    networks: [backend]
+  prometheus:
+    image: prom/prometheus:v3.3.0
+    restart: unless-stopped
+    command: ["--config.file=/etc/prometheus/prometheus.yml","--storage.tsdb.retention.time=15d"]
+    volumes: ["./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro","prometheus_data:/prometheus"]
+    ports: ["127.0.0.1:9090:9090"]
+    networks: [observability]
+  loki:
+    image: grafana/loki:3.5.0
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/local-config.yaml"]
+    ports: ["127.0.0.1:3100:3100"]
+    volumes: ["loki_data:/loki"]
+    networks: [observability]
+  promtail:
+    image: grafana/promtail:3.5.0
+    restart: unless-stopped
+    command: ["-config.file=/etc/promtail/config.yml"]
+    volumes: ["./observability/promtail.yml:/etc/promtail/config.yml:ro","/var/lib/docker/containers:/var/lib/docker/containers:ro","/var/run/docker.sock:/var/run/docker.sock:ro"]
+    depends_on: [loki]
+    networks: [observability]
+  grafana:
+    image: grafana/grafana:11.6.0
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes: ["grafana_data:/var/lib/grafana","./observability/grafana/provisioning:/etc/grafana/provisioning:ro","./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro"]
+    ports: ["127.0.0.1:3001:3000"]
+    depends_on: [prometheus,loki]
+    networks: [observability]
+volumes:
+  postgis_data: {}
+  prometheus_data: {}
+  loki_data: {}
+  grafana_data: {}
+networks:
+  backend: {internal: true}
+  observability: {}
