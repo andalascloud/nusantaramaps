@@ -1,6 +1,7 @@
 import os
 os.environ['API_KEY']='test-key'
 os.environ['DATABASE_URL']='postgresql+asyncpg://test:test@127.0.0.1:1/test'
+os.environ['CACHE_ENABLED']='false'
 from fastapi.testclient import TestClient
 from app.main import app
 

@@ -14,27 +14,29 @@ Tiga arah visual yang dipertimbangkan: precision command console (0,07), atlas k
 
 ## Struktur runtime
 - `dashboard/`: React + TypeScript + Vite + MapLibre GL JS; dev preview di port 3000.
-- `backend/`: FastAPI, SQLAlchemy async, asyncpg; health/readiness, API key, statistik PostgreSQL, TileJSON forwarding/metadata, Prometheus metrics, structured JSON access log.
+- `backend/`: FastAPI, SQLAlchemy async, asyncpg, redis-py async; health/readiness, API key, statistik PostgreSQL, TileJSON forwarding/metadata, cache-aside Redis untuk metadata dan MVT, Prometheus metrics, structured JSON access log.
 - `database/`: init SQL untuk extensions/metadata dan skema source vector tiles.
 - `importer/`: container osm2pgsql (flex output) dan profil Lua; dijalankan via Compose profile `import` dengan `./data/indonesia-latest.osm.pbf`.
-- Martin membaca tabel geometri hasil impor dari PostGIS, menyediakan TileJSON/MVT di jaringan internal; API/dashboard menjadi reverse proxy publik di Compose.
+- Martin membaca tabel geometri hasil impor dari PostGIS; FastAPI menjadi proxy tile di Compose dan menyimpan payload MVT di Redis sebelum meneruskan cache miss ke Martin.
+- Redis internal tanpa volume persisten menyimpan cache sementara dengan TTL dan batas memori/LRU; sumber kebenaran tetap PostGIS/Martin. Kegagalan Redis membypass cache, bukan menggagalkan API.
 - Observability: Prometheus scrape API, Grafana provision datasource/dashboard, Loki simpan log, Promtail tail Docker JSON logs.
 
 ## Alur data
-PBF (volume lokal) → `osm-import` (job manual) → PostGIS `osm_*` tables → Martin MVT/TileJSON → dashboard/SDK. SDK memanggil API FastAPI dan URL tile yang dikonfigurasi; backend tidak mengembalikan kumpulan geometri besar sebagai JSON.
+PBF (volume lokal) → `osm-import` (job manual) → PostGIS `osm_*` tables → Martin MVT/TileJSON → FastAPI cache-aside (Redis untuk metadata/MVT) → dashboard/SDK. SDK memanggil API FastAPI dan URL tile yang dikonfigurasi; backend tidak mengembalikan kumpulan geometri besar sebagai JSON.
 
 ## Kontrak layanan (Compose)
 - `postgis:5432` internal; volume persisten `postgis_data`.
-- `api:8000`; `/healthz` liveness, `/readyz` DB readiness; `/api/v1/metrics/summary`, `/api/v1/tiles`.
+- `api:8000`; `/healthz` liveness, `/readyz` readiness PostGIS (cache Redis opsional); `/api/v1/metrics/summary`, `/api/v1/tiles`, dan `/tiles/{source}/{z}/{x}/{y}` sebagai proxy MVT publik.
+- `redis:6379` hanya di network backend, tanpa port host/volume persisten; batas memori dan `allkeys-lru`. Cache diatur dengan `REDIS_URL`, TTL metadata/tile, dan `TILE_CACHE_VERSION`.
 - `tiles:3000` internal Martin; `/catalog`, `/{source}`, `/{source}/{z}/{x}/{y}` dan TileJSON sesuai Martin.
 - `dashboard:8080` public; Nginx proxy `/api/`→api dan `/tiles/`→Martin.
 - `prometheus:9090`, `grafana:3000`, `loki:3100` internal/local access only; expose Grafana on 3001 to avoid collision.
 - API key is shared via environment; rate limits and secret rotation are reverse-proxy/production concerns, documented as hardening tasks.
 
 ## Pilihan desain teknis
-- Gunakan PostGIS + osm2pgsql flex (bukan skema legacy pgsql) dan Martin untuk MVT; API FastAPI menangani kontrol/metadata, bukan serialisasi tile.
+- Gunakan PostGIS + osm2pgsql flex (bukan skema legacy pgsql) dan Martin untuk MVT; FastAPI menangani kontrol/metadata dan proxy MVT, sementara Redis cache-aside mencegah pengambilan berulang pada tile yang sama.
 - Import satu kali dijalankan eksplisit, tidak pada boot; PBF besar tidak disimpan dalam Git/image.
-- Environment-first config; DB password/API key non-default dibutuhkan untuk produksi; health checks dan graceful failure.
+- Environment-first config; DB password/API key non-default dibutuhkan untuk produksi; health checks dan graceful failure. Redis cache tidak menyimpan data otoritatif, memiliki TTL/namespace versi tile, dan kegagalannya tidak mengubah readiness PostGIS.
 - Dashboard preview memakai OpenFreeMap Liberty style (`https://tiles.openfreemap.org/styles/liberty`) dan data demo. Compose Nginx menyediakan proxy ke Martin sebagai jalur self-host.
 
 ## Referensi teknis

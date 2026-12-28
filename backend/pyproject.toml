@@ -2,10 +2,15 @@
 name = "geonusa-api"
 version = "1.0.0"
 requires-python = ">=3.12"
-dependencies = ["fastapi==0.115.12", "uvicorn[standard]==0.34.2", "SQLAlchemy==2.0.40", "asyncpg==0.30.0", "httpx==0.28.1", "prometheus-client==0.22.0"]
+dependencies = ["fastapi==0.115.12", "uvicorn[standard]==0.34.2", "SQLAlchemy==2.0.40", "asyncpg==0.30.0", "httpx==0.28.1", "prometheus-client==0.22.0", "redis==5.2.1"]
 
 [project.optional-dependencies]
 test = ["pytest==8.3.5", "httpx==0.28.1"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
+
+[tool.pyright]
+pythonVersion = "3.12"
+venvPath = ".."
+venv = ".venv"

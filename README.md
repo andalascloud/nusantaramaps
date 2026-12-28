@@ -1,6 +1,6 @@
 # GeoNusantara
 
-Fondasi backend peta Indonesia: PostGIS + osm2pgsql flex + Martin vector tiles + FastAPI, dashboard MapLibre, dan observability Prometheus/Grafana/Loki.
+Fondasi backend peta Indonesia: PostGIS + osm2pgsql flex + Martin vector tiles + FastAPI, Redis cache-aside untuk metadata/MVT, dashboard MapLibre, dan observability Prometheus/Grafana/Loki.
 
 ## Mulai
 
@@ -14,4 +14,4 @@ Dashboard local ada di `http://localhost:8080`. Untuk preview proyek, jalankan `
 
 ### Catatan penting
 
-API key di header `X-API-Key` wajib untuk endpoint operasi. Secret contoh tidak layak produksi. Endpoint tiles dalam Compose belum mengautentikasi setiap tile; pasang proxy/auth/rate limit sebelum mengekspos. Data OSM tunduk atribusi © OpenStreetMap contributors. Tinjau `requirements.md` dan `architecture.md` sebelum menyesuaikan deployment.
+API key di header `X-API-Key` wajib untuk endpoint operasi. Secret contoh tidak layak produksi. Tile MVT tetap publik tanpa API key untuk kompatibilitas klien peta; pasang proxy/auth/rate limit sebelum mengekspos. Redis bersifat cache sementara dan opsional, bukan source of truth. Data OSM tunduk atribusi © OpenStreetMap contributors. Tinjau `requirements.md` dan `architecture.md` sebelum menyesuaikan deployment.

@@ -1,1 +1,58 @@
-{"uid":"geonusa-ops","title":"GeoNusantara Operations","schemaVersion":39,"version":1,"refresh":"15s","time":{"from":"now-6h","to":"now"},"panels":[{"id":1,"title":"HTTP requests / sec","type":"timeseries","gridPos":{"h":8,"w":12,"x":0,"y":0},"targets":[{"expr":"sum by (path) (rate(geonusa_http_requests_total[5m]))","legendFormat":"{{path}}","refId":"A"}],"datasource":{"type":"prometheus","uid":"Prometheus"}},{"id":2,"title":"API p95 latency (ms)","type":"timeseries","gridPos":{"h":8,"w":12,"x":12,"y":0},"targets":[{"expr":"1000 * histogram_quantile(0.95, sum by (le,path) (rate(geonusa_http_request_seconds_bucket[5m])))","legendFormat":"{{path}}","refId":"A"}],"datasource":{"type":"prometheus","uid":"Prometheus"}},{"id":3,"title":"HTTP 5xx rate","type":"timeseries","gridPos":{"h":7,"w":12,"x":0,"y":8},"targets":[{"expr":"sum(rate(geonusa_http_requests_total{status=~\"5..\"}[5m]))","legendFormat":"5xx / sec","refId":"A"}],"datasource":{"type":"prometheus","uid":"Prometheus"}},{"id":4,"title":"Container logs","type":"logs","gridPos":{"h":7,"w":12,"x":12,"y":8},"targets":[{"expr":"{container=~\".*(api|tiles|postgis).*\"}","refId":"A"}],"datasource":{"type":"loki","uid":"Loki"}}]}
+{
+  "uid": "geonusa-ops",
+  "title": "GeoNusantara Operations",
+  "schemaVersion": 39,
+  "version": 2,
+  "refresh": "15s",
+  "time": {"from": "now-6h", "to": "now"},
+  "panels": [
+    {
+      "id": 1,
+      "title": "HTTP requests / sec",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+      "targets": [{"expr": "sum by (path) (rate(geonusa_http_requests_total[5m]))", "legendFormat": "{{path}}", "refId": "A"}],
+      "datasource": {"type": "prometheus", "uid": "Prometheus"}
+    },
+    {
+      "id": 2,
+      "title": "API p95 latency (ms)",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+      "targets": [{"expr": "1000 * histogram_quantile(0.95, sum by (le,path) (rate(geonusa_http_request_seconds_bucket[5m])))", "legendFormat": "{{path}}", "refId": "A"}],
+      "datasource": {"type": "prometheus", "uid": "Prometheus"}
+    },
+    {
+      "id": 3,
+      "title": "HTTP 5xx rate",
+      "type": "timeseries",
+      "gridPos": {"h": 7, "w": 12, "x": 0, "y": 8},
+      "targets": [{"expr": "sum(rate(geonusa_http_requests_total{status=~\"5..\"}[5m]))", "legendFormat": "5xx / sec", "refId": "A"}],
+      "datasource": {"type": "prometheus", "uid": "Prometheus"}
+    },
+    {
+      "id": 4,
+      "title": "Container logs",
+      "type": "logs",
+      "gridPos": {"h": 7, "w": 12, "x": 12, "y": 8},
+      "targets": [{"expr": "{container=~\".*(api|tiles|postgis|redis).*\"}", "refId": "A"}],
+      "datasource": {"type": "loki", "uid": "Loki"}
+    },
+    {
+      "id": 5,
+      "title": "MVT Redis cache hit ratio (%)",
+      "type": "timeseries",
+      "gridPos": {"h": 7, "w": 12, "x": 0, "y": 15},
+      "targets": [{"expr": "100 * sum(rate(geonusa_cache_operations_total{cache=\"mvt\",operation=\"get\",outcome=\"hit\"}[5m])) / clamp_min(sum(rate(geonusa_cache_operations_total{cache=\"mvt\",operation=\"get\",outcome=~\"hit|miss\"}[5m])), 1e-9)", "legendFormat": "MVT hit ratio", "refId": "A"}],
+      "datasource": {"type": "prometheus", "uid": "Prometheus"}
+    },
+    {
+      "id": 6,
+      "title": "Cache operations / sec",
+      "type": "timeseries",
+      "gridPos": {"h": 7, "w": 12, "x": 12, "y": 15},
+      "targets": [{"expr": "sum by (cache,outcome) (rate(geonusa_cache_operations_total[5m]))", "legendFormat": "{{cache}} · {{outcome}}", "refId": "A"}],
+      "datasource": {"type": "prometheus", "uid": "Prometheus"}
+    }
+  ]
+}

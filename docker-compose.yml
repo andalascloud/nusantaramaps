@@ -16,6 +16,16 @@ services:
       timeout: 5s
       retries: 10
     networks: [backend]
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: ["redis-server","--save","","--appendonly","no","--maxmemory","${REDIS_MAXMEMORY:-512mb}","--maxmemory-policy","allkeys-lru"]
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks: [backend]
   api:
     build: ./backend
     restart: unless-stopped
@@ -23,6 +33,13 @@ services:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-geonusa}:${POSTGRES_PASSWORD}@postgis:5432/${POSTGRES_DB:-geonusa}
       API_KEY: ${API_KEY:?Set API_KEY in .env}
       MARTIN_URL: http://tiles:3000
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      CACHE_ENABLED: ${CACHE_ENABLED:-true}
+      CACHE_TTL_SUMMARY: ${CACHE_TTL_SUMMARY:-30}
+      CACHE_TTL_METADATA: ${CACHE_TTL_METADATA:-300}
+      TILE_CACHE_TTL: ${TILE_CACHE_TTL:-3600}
+      TILE_CACHE_VERSION: ${TILE_CACHE_VERSION:-v1}
+      MAX_CACHEABLE_TILE_BYTES: ${MAX_CACHEABLE_TILE_BYTES:-2097152}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     depends_on:
       postgis: {condition: service_healthy}
