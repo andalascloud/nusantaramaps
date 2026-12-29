@@ -22,9 +22,11 @@ Menyediakan fondasi backend geospasial untuk berbagai aplikasi yang menggunakan 
 - Gaya peta demo menggunakan OpenFreeMap Liberty; untuk produksi disarankan menggunakan tile/style yang di-host sendiri atau memastikan kebijakan dan kapasitas penyedia dipatuhi.
 - Data OSM wajib menampilkan atribusi © OpenStreetMap contributors.
 - Monitoring lokal tidak menyediakan retensi, alerting eksternal, HA, backup offsite, atau manajemen secret produksi tanpa konfigurasi tambahan.
+- Dashboard Compose diakses melalui proxy yang bind hanya ke loopback host; dashboard, API, Martin, PostGIS, dan Redis tidak mempublikasikan port host secara langsung.
 
 ## Kriteria penerimaan
 - `docker compose config` memvalidasi struktur Compose setelah `.env` disiapkan.
+- Ingress dashboard diterbitkan hanya oleh proxy di loopback host, sedangkan dashboard dan layanan/data aplikasi tetap berada di network backend internal tanpa port host langsung.
 - Compose menyediakan Redis internal dengan healthcheck; API menampilkan status cache opsional dan mengekspor metrik operasi/hit/miss.
 - Tes memverifikasi cache hit, miss, TTL, dan fallback ketika Redis tidak tersedia; rute vector tile mempertahankan respons MVT dan tidak membutuhkan API key, konsisten dengan akses tile sebelumnya.
 - API dapat menjawab `/healthz`, `/readyz`, `/api/v1/metrics/summary`, `/api/v1/tiles` dan menghasilkan OpenAPI.

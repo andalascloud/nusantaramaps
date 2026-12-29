@@ -29,7 +29,9 @@ PBF (volume lokal) → `osm-import` (job manual) → PostGIS `osm_*` tables → 
 - `api:8000`; `/healthz` liveness, `/readyz` readiness PostGIS (cache Redis opsional); `/api/v1/metrics/summary`, `/api/v1/tiles`, dan `/tiles/{source}/{z}/{x}/{y}` sebagai proxy MVT publik.
 - `redis:6379` hanya di network backend, tanpa port host/volume persisten; batas memori dan `allkeys-lru`. Cache diatur dengan `REDIS_URL`, TTL metadata/tile, dan `TILE_CACHE_VERSION`.
 - `tiles:3000` internal Martin; `/catalog`, `/{source}`, `/{source}/{z}/{x}/{y}` dan TileJSON sesuai Martin.
-- `dashboard:8080` public; Nginx proxy `/api/`→api dan `/tiles/`→Martin.
+- `dashboard:8080` berada hanya di network backend internal; Nginx menyajikan SPA dan mem-proxy `/api/` serta `/tiles/` ke API.
+- `dashboard-proxy:80` adalah satu-satunya ingress host untuk dashboard dan bind ke `127.0.0.1:${DASHBOARD_PORT:-8080}`. Proxy berada di network backend dan frontend, lalu meneruskan permintaan ke dashboard; layanan API/data tetap tanpa port host.
+- `backend` adalah bridge internal untuk dashboard dan layanan/data aplikasi. `frontend` adalah bridge non-internal yang hanya dipakai dashboard proxy agar Docker dapat menerbitkan port proxy.
 - `prometheus:9090`, `grafana:3000`, `loki:3100` internal/local access only; expose Grafana on 3001 to avoid collision.
 - API key is shared via environment; rate limits and secret rotation are reverse-proxy/production concerns, documented as hardening tasks.
 
