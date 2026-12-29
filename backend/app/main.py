@@ -48,6 +48,7 @@ TILE_CACHE_TTL = _positive_int_env("TILE_CACHE_TTL", 3600)
 MAX_CACHEABLE_TILE_BYTES = _positive_int_env(
     "MAX_CACHEABLE_TILE_BYTES", 2 * 1024 * 1024
 )
+MARTIN_TILE_TIMEOUT_SECONDS = _positive_int_env("MARTIN_TILE_TIMEOUT_SECONDS", 30)
 
 engine = create_async_engine(
     DATABASE_URL,
@@ -341,7 +342,11 @@ async def _fetch_martin_tile(
 ) -> bytes:
     try:
         upstream = await request.app.state.martin_client.get(
-            f"{MARTIN_URL}/{source}/{z}/{x}/{y}"
+            f"{MARTIN_URL}/{source}/{z}/{x}/{y}",
+            timeout=httpx.Timeout(
+                MARTIN_TILE_TIMEOUT_SECONDS,
+                connect=min(2.0, float(MARTIN_TILE_TIMEOUT_SECONDS)),
+            ),
         )
     except httpx.HTTPError as exc:
         raise HTTPException(503, "Martin belum siap; tile tidak dapat diambil.") from exc

@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 
 from app.cache import RedisCache
 from app.main import app
+from app.main import MARTIN_TILE_TIMEOUT_SECONDS
 
 
 class MemoryRedis:
@@ -43,9 +44,11 @@ class UpstreamResponse:
 class FakeMartinClient:
     def __init__(self):
         self.calls = []
+        self.timeouts = []
 
-    async def get(self, url):
+    async def get(self, url, timeout=None):
         self.calls.append(url)
+        self.timeouts.append(timeout)
         return UpstreamResponse()
 
     async def aclose(self):
@@ -70,3 +73,7 @@ def test_public_vector_tile_is_cached_as_binary_mvt():
         assert first.headers["x-geonusantara-cache"] == "MISS"
         assert second.headers["x-geonusantara-cache"] == "HIT"
         assert fake_martin.calls == ["http://tiles:3000/osm_lines/4/10/5"]
+        assert fake_martin.timeouts[0].read == MARTIN_TILE_TIMEOUT_SECONDS
+        assert fake_martin.timeouts[0].connect == min(
+            2.0, float(MARTIN_TILE_TIMEOUT_SECONDS)
+        )

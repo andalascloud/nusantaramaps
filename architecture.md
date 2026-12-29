@@ -32,6 +32,7 @@ PBF (volume lokal) → `osm-import` (job manual) → PostGIS `osm_*` tables → 
 - `dashboard:8080` berada hanya di network backend internal; Nginx menyajikan SPA dan mem-proxy `/api/` serta `/tiles/` ke API.
 - `dashboard-proxy:80` adalah satu-satunya ingress host untuk dashboard dan bind ke `127.0.0.1:${DASHBOARD_PORT:-8080}`. Proxy berada di network backend dan frontend, lalu meneruskan permintaan ke dashboard; layanan API/data tetap tanpa port host.
 - `backend` adalah bridge internal untuk dashboard dan layanan/data aplikasi. `frontend` adalah bridge non-internal yang hanya dipakai dashboard proxy agar Docker dapat menerbitkan port proxy.
+- API menunggu Martin hingga 30 detik secara default untuk permintaan tile MVT (`MARTIN_TILE_TIMEOUT_SECONDS`); Nginx dashboard meneruskan respons tile hingga 60 detik.
 - `prometheus:9090`, `grafana:3000`, `loki:3100` internal/local access only; expose Grafana on 3001 to avoid collision.
 - API key is shared via environment; rate limits and secret rotation are reverse-proxy/production concerns, documented as hardening tasks.
 
