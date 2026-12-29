@@ -5,15 +5,15 @@ Tiga arah visual yang dipertimbangkan: precision command console (0,07), atlas k
 
 - **Prinsip:** operasional dahulu; hierarki status jelas; kepadatan data terkendali; kontrol eksplisit dan tidak menyamarkan demo sebagai produksi.
 - **Warna:** navy/charcoal memberi kontras dashboard; teal/cyan menandai jaringan dan data; amber menandai perhatian; merah hanya untuk gangguan.
-- **Tata letak:** rail navigasi sempit, header konteks, peta memenuhi kanvas, panel status/insight tersusun di sisi kanan dan strip metrik di bawah.
+- **Tata letak:** rail navigasi sempit untuk Peta, Layanan, Analitik, dan Keamanan; tiap tampilan memiliki URL stabil, header konteks, serta panel sesuai kebutuhan.
 - **Motif:** garis kontur halus, cincin pulse status, kartu metrik bernomor.
-- **Interaksi:** zoom/pan peta, tombol layer, rentang waktu, dan tombol salin endpoint. UI statis tidak berpura-pura mengimpor PBF.
+- **Interaksi:** navigasi memakai URL dan riwayat browser; zoom/pan peta, tombol layer, rentang waktu, dan salin endpoint. UI statis tidak berpura-pura mengimpor PBF.
 - **Animasi:** transisi singkat 150–220 ms; status pulse hemat; patuhi `prefers-reduced-motion`.
 - **Tipografi:** system sans untuk UI, monospace untuk URL, nilai telemetri dan kode.
 - **Brand:** GeoNusantara adalah control plane geospasial untuk tim produk Indonesia; karakter: presisi, tenang, tangguh. Suara: ringkas dan eksplisit. Contoh: “Tile API merespons normal.” / “Impor PBF perlu dijalankan sebagai job.” Wordmark berupa GeoNusantara dengan penanda node/link; warna merek teal `#38D6C5`.
 
 ## Struktur runtime
-- `dashboard/`: React + TypeScript + Vite + MapLibre GL JS; dev preview di port 3000.
+- `dashboard/`: React + TypeScript + Vite + MapLibre GL JS; halaman `/`, `/services`, `/analytics`, dan `/security` memakai History API dan fallback SPA Nginx; dev preview di port 3000.
 - `backend/`: FastAPI, SQLAlchemy async, asyncpg, redis-py async; health/readiness, API key, statistik PostgreSQL, TileJSON forwarding/metadata, cache-aside Redis untuk metadata dan MVT, Prometheus metrics, structured JSON access log.
 - `database/`: init SQL untuk extensions/metadata dan skema source vector tiles.
 - `importer/`: container osm2pgsql (flex output) dan profil Lua; dijalankan via Compose profile `import` dengan `./data/indonesia-latest.osm.pbf`.

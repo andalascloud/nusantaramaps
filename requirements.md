@@ -10,6 +10,7 @@ Menyediakan fondasi backend geospasial untuk berbagai aplikasi yang menggunakan 
 - SDK/contoh Kotlin, Swift, Flutter/Dart, Go, Python dan Node.js, dengan contoh API yang konsisten.
 - Monitoring Prometheus + Grafana serta log teragregasi Loki + Promtail; Docker Compose dan panduan operasi.
 - Redis cache-aside untuk metadata API dan payload vector tile yang sering dibaca, dengan TTL terkonfigurasi, metrik hit/miss, serta fallback otomatis ke PostGIS/Martin saat Redis tidak tersedia.
+- Navigasi dashboard memiliki tampilan Peta, Layanan, Analitik, dan Keamanan dengan URL stabil yang dapat dibuka langsung serta tetap mengikuti tombol kembali/maju browser.
 - Preview dashboard menampilkan contoh operasional; preview Manus tidak terkoneksi otomatis ke stack PostGIS Compose.
 
 ## Batasan dan asumsi
@@ -29,5 +30,6 @@ Menyediakan fondasi backend geospasial untuk berbagai aplikasi yang menggunakan 
 - API dapat menjawab `/healthz`, `/readyz`, `/api/v1/metrics/summary`, `/api/v1/tiles` dan menghasilkan OpenAPI.
 - File PBF yang hilang menghasilkan pesan tindakan yang jelas, bukan import otomatis diam-diam.
 - Dashboard memuat peta Indonesia, menampilkan status layanan/metrik, panel endpoint dan aktivitas log sampel.
+- Menu Layanan, Analitik, dan Keamanan dapat dibuka melalui navigasi, direct URL, dan browser back/forward; nilai demo ditandai bukan sebagai telemetri live.
 - Dokumen memuat langkah deploy/import, kontrak API, SDK/contoh seluruh enam bahasa serta catatan keamanan/operasi.
 - Tes unit menguji autentikasi dan kontrak health/summary.

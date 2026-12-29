@@ -1,1 +1,1 @@
-{"routes":[{"path":"/","title":"GeoNusantara — Operations"}]}
+{"routes":[{"path":"/","title":"GeoNusantara — Operations"},{"path":"/services","title":"GeoNusantara — Layanan"},{"path":"/analytics","title":"GeoNusantara — Analitik"},{"path":"/security","title":"GeoNusantara — Keamanan"}]}
